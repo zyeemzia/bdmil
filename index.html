@@ -260,6 +260,7 @@ small { font-size: max(12px, .85em); }
         }
         .theme-toggle-btn:hover { transform: scale(1.1); border-color: #94a3b8; color: #0f172a; }
 
+        .profile-section h3 { text-align: left; }
         .icon-moon { display: block; }
         .icon-sun { display: none; }
 
@@ -311,7 +312,7 @@ small { font-size: max(12px, .85em); }
 <script src="https://ai.zyeemzia.com/widget.js" defer></script>
 </head>
 <body>
-    <button id="themeToggle" class="theme-toggle-btn" title="Toggle Light/Dark Mode">
+    <button id="themeToggle" class="theme-toggle-btn" type="button" title="Switch light or dark theme" aria-label="Switch light or dark theme">
         <svg class="icon-moon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
         </svg>
@@ -398,7 +399,7 @@ small { font-size: max(12px, .85em); }
                 <div>
                     <div class="card-tags"><span class="tag" data-version-for="wx"></span></div>
                     <h2>BD MIL WX</h2>
-                    <p>The tactical weather command center for BD MIL field operators. Live METAR with flight category, BAF outlook, cyclone signal, radar, wind map and a 7-day tactical forecast &mdash; for your GPS position with its real place name, or any place worldwide you search. Weather alerts for storms, heavy rain, gusts, heat and low visibility, plus three home-screen widgets with a 24-hour chart. Night-vision planning (light level, NVG and thermal verdicts, best NVG window) and rain rate in mm/h with a 2-hour rain nowcast. Completely ad-free.</p>
+                    <p>The tactical weather command center for BD MIL field operators. Live METAR with flight category, BAF outlook, cyclone signal, radar, wind map and a 7-day tactical forecast &mdash; for your GPS position with its real place name, or any place worldwide you search. Weather alerts for storms, heavy rain, gusts, heat and low visibility, plus three home-screen widgets with a 24-hour chart. Night-vision planning (light level, NVG and thermal verdicts, best NVG window) and rain rate in mm/h with a 2-hour rain nowcast. COMMS brief with HF, VHF/UHF, SATCOM and GPS conditions and live space weather. Completely ad-free.</p>
                 </div>
                 <div class="card-footer">
                     <a href="#" data-version-key="wx" onclick="fetchSmartDownload('https://raw.githubusercontent.com/zyeemzia/bdmilwx-distr/main/update.json', this); return false;" class="custom-dl-btn">
@@ -576,8 +577,12 @@ small { font-size: max(12px, .85em); }
                 const match = (btn.getAttribute('onclick') || '').match(/'(https:[^']+)'/);
                 if (!tag || !match) return;
                 try {
-                    const version = findVersion(await readFeed(match[1]));
+                    const data = await readFeed(match[1]);
+                    const version = findVersion(data);
                     if (version) tag.textContent = 'v' + version;
+                    // A real link, so "copy link" and "open in new tab" work too.
+                    const apk = findApkUrl(data);
+                    if (/^https:/.test(apk || '')) btn.href = apk;
                 } catch (e) {
                     // Feed not reachable yet: leave the tag hidden.
                 }
@@ -589,9 +594,12 @@ small { font-size: max(12px, .85em); }
         const themeBtn = document.getElementById('themeToggle');
         const bodyElement = document.body;
 
-        if(localStorage.getItem('matrixTheme') === 'dark') {
+        const savedTheme = localStorage.getItem('matrixTheme');
+        if(savedTheme === 'dark' || (!savedTheme && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches)) {
             bodyElement.classList.add('dark-mode');
         }
+        const labelTheme = () => { const t = bodyElement.classList.contains('dark-mode') ? 'Switch to light theme' : 'Switch to dark theme'; themeBtn.setAttribute('aria-label', t); themeBtn.title = t; };
+        labelTheme();
 
         themeBtn.addEventListener('click', () => {
             bodyElement.classList.toggle('dark-mode');
@@ -601,6 +609,7 @@ small { font-size: max(12px, .85em); }
             } else {
                 localStorage.setItem('matrixTheme', 'light');
             }
+            labelTheme();
         });
     </script>
     <script src="https://zyeemzia.com/transmit.js?v=3" defer></script>
